@@ -47,16 +47,22 @@ const processor = unified()
 
 export default function MarkdownPreview({ content }: { content: string }) {
   const [html, setHtml] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(() => {
       processor.process(content).then(
         (file) => {
-          if (!cancelled) setHtml(String(file));
+          if (cancelled) return;
+          setHtml(String(file));
+          setError(null);
         },
-        () => {
-          // パース失敗時は直前の表示を維持する
+        (err: unknown) => {
+          // 直前の表示は残しつつ、失敗したことは見えるようにする (黙って固まると原因が分からない)
+          if (cancelled) return;
+          console.error("[MarkdownPreview] render failed", err);
+          setError(err instanceof Error ? err.message : String(err));
         }
       );
     }, RENDER_DEBOUNCE_MS);
@@ -68,9 +74,25 @@ export default function MarkdownPreview({ content }: { content: string }) {
 
   // 初回レンダリング完了まで（shiki ロード含む）はプレースホルダ。
   // 2 回目以降の再レンダリング中は直前の HTML を出し続けるのでチラつかない。
+  const errorNotice = error && (
+    <p role="alert" className="not-prose mb-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700">
+      プレビューを更新できなかった: {error}
+    </p>
+  );
+
   if (html === null) {
-    return <p className="text-gray-400 italic">プレビューを準備中…</p>;
+    return (
+      <>
+        {errorNotice}
+        {!error && <p className="text-gray-400 italic">プレビューを準備中…</p>}
+      </>
+    );
   }
 
-  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <>
+      {errorNotice}
+      <div dangerouslySetInnerHTML={{ __html: html }} />
+    </>
+  );
 }
