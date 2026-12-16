@@ -13,6 +13,7 @@ import { createHighlighter, type Highlighter } from "shiki";
 import type { Root, Element } from "hast";
 import { visit } from "unist-util-visit";
 import probe from "probe-image-size";
+import { env } from "./env";
 import { remarkForceLineNumbers } from "./markdown-shared";
 
 // shiki Highlighter のモジュールスコープ Promise キャッシュ。
@@ -77,15 +78,13 @@ const schema = {
   },
 };
 
-// Next.js 画像最適化対象のホスト
-const OPTIMIZABLE_HOSTS = ["supabase.co"];
 // Next.js デフォルトの deviceSizes に合わせる（それ以外の幅は 400 になる）
 const RESPONSIVE_WIDTHS = [640, 828, 1080, 1200];
 
+// next.config.mjs の images.remotePatterns と同じホストに揃える（ズレると 400 になる）
 function isOptimizable(src: string): boolean {
   try {
-    const url = new URL(src);
-    return OPTIMIZABLE_HOSTS.some((h) => url.hostname.endsWith(h));
+    return new URL(src).hostname === new URL(env.SUPABASE_URL).hostname;
   } catch {
     return false;
   }

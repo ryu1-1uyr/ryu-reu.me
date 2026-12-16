@@ -27,6 +27,10 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+// *.supabase.co を許可すると第三者のプロジェクトに置かれた画像まで
+// /_next/image で処理できてしまうため、自プロジェクトのホストに限定する。
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async headers() {
@@ -49,13 +53,15 @@ const nextConfig = {
     },
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "*.supabase.co",
-        pathname: "/storage/v1/object/public/**",
-      },
-    ],
+    remotePatterns: supabaseUrl
+      ? [
+          {
+            protocol: "https",
+            hostname: new URL(supabaseUrl).hostname,
+            pathname: "/storage/v1/object/public/**",
+          },
+        ]
+      : [],
   },
 };
 
