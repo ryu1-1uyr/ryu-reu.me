@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : `/api/og?title=${encodeURIComponent(post.title)}&desc=${encodeURIComponent(description)}${isEngineerPost ? "&avatar=engineer" : ""}`;
 
   // HTML <title> は「りゆうのブログ: ${記事タイトル}」、
-  // OGP / Twitter カードはシェア用の「ReUの雑記｜${記事タイトル}」にする。
+  // OGP / Twitter カードはシェア用の「りゆうの雑記｜${記事タイトル}」にする。
   // { absolute: ... } を使うことで root layout の title template (%s | サイト名)
   // を明示的に bypass (文字列直渡しだと template が効いて二重化する)。
   const pageTitle = `りゆうのブログ: ${post.title}`;
