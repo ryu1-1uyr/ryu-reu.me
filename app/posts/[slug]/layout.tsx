@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getPostBySlug } from "@/lib/queries";
 import { IS_DEV } from "@/lib/env";
+import { toShareTitle } from "@/lib/share-title";
 
 // ISR: 1日。記事更新時は revalidatePath(`/posts/${slug}`) で明示破棄想定。
 export const revalidate = 86400;
@@ -38,11 +39,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? post.ogImage
     : `/api/og?title=${encodeURIComponent(post.title)}&desc=${encodeURIComponent(description)}${isEngineerPost ? "&avatar=engineer" : ""}`;
 
-  // 「りゆうのブログ: ${記事タイトル}」形式で統一。
-  // HTML <title>、OGP、Twitter カードすべてに同じ文字列を使う。
+  // HTML <title> は「りゆうのブログ: ${記事タイトル}」、
+  // OGP / Twitter カードはシェア用の「りゆうの雑記｜${記事タイトル}」にする。
   // { absolute: ... } を使うことで root layout の title template (%s | サイト名)
   // を明示的に bypass (文字列直渡しだと template が効いて二重化する)。
   const pageTitle = `りゆうのブログ: ${post.title}`;
+  const shareTitle = toShareTitle(post.title);
 
   return {
     metadataBase: new URL("https://www.ryu-reu.me"),
@@ -62,7 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       type: "article",
       siteName: "りゆうの実験場",
-      title: pageTitle,
+      title: shareTitle,
       description,
       url: `/posts/${post.slug}`,
       locale: "ja_JP",
@@ -72,7 +74,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: "summary_large_image",
       site: "@reu_00_00",
       creator: "@reu_00_00",
-      title: pageTitle,
+      title: shareTitle,
       description,
       images: [ogImageUrl],
     },

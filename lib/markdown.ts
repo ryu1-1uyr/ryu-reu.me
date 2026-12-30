@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createHash } from "crypto";
 import { unstable_cache } from "next/cache";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
@@ -219,12 +220,49 @@ async function resolveImageSizes(images: ImageNodeInfo[]): Promise<void> {
   );
 }
 
-/** markdown 文字列を sanitize 済み HTML + LCP 画像ヒントに変換する（サーバー専用） */
-export async function renderMarkdown(
-  md: string
-): Promise<{ html: string; lcpImageHint: LcpImageHint }> {
+/** 目次に出す見出し */
+export type TocHeading = {
+  /** `s{何番目か}-{文言のハッシュ}`。どちらか片方が変わっても共有済みリンクから見出しを特定できる */
+  id: string;
+  text: string;
+  level: number;
+};
+
+const TOC_TAG_NAMES = ["h2", "h3", "h4"];
+
+/** 見出しに id を振り、目次用に収集する rehype プラグイン */
+function rehypeCollectHeadings(headings: TocHeading[]) {
+  return (tree: Root) => {
+    visit(tree, "element", (node: Element) => {
+      if (!TOC_TAG_NAMES.includes(node.tagName)) return;
+      // GFM 脚注が自動で足す、画面には見えない見出し
+      if (node.properties.id === "user-content-footnote-label") return;
+
+      let text = "";
+      visit(node, "text", (child) => {
+        text += child.value;
+      });
+      text = text.trim();
+      if (!text) return;
+
+      const textHash = createHash("sha1").update(text).digest("hex").slice(0, 6);
+      const id = `s${headings.length + 1}-${textHash}`;
+
+      node.properties.id = id;
+      headings.push({ id, text, level: Number(node.tagName[1]) });
+    });
+  };
+}
+
+/** markdown 文字列を sanitize 済み HTML + LCP 画像ヒント + 目次用の見出しに変換する（サーバー専用） */
+export async function renderMarkdown(md: string): Promise<{
+  html: string;
+  lcpImageHint: LcpImageHint;
+  headings: TocHeading[];
+}> {
   const lcpHintRef: { current: LcpImageHint } = { current: null };
   const collectedImages: ImageNodeInfo[] = [];
+  const headings: TocHeading[] = [];
 
   const processor = unified()
     .use(remarkParse)
@@ -237,6 +275,7 @@ export async function renderMarkdown(
     .use(rehypePrettyCode, prettyCodeOptions)
     .use(rehypeSanitize, schema)
     .use(() => rehypeCollectImages(lcpHintRef, collectedImages))
+    .use(() => rehypeCollectHeadings(headings))
     .use(rehypeStringify);
 
   // parse → run で AST 変換まで実行（stringify はまだ）
@@ -249,7 +288,7 @@ export async function renderMarkdown(
   }
 
   const html = processor.stringify(hast);
-  return { html: String(html), lcpImageHint: lcpHintRef.current };
+  return { html: String(html), lcpImageHint: lcpHintRef.current, headings };
 }
 
 /**
@@ -265,8 +304,8 @@ export async function renderMarkdown(
 const renderMarkdownCachedInner = unstable_cache(
   async (_slug: string, _updatedAtIso: string, md: string) =>
     renderMarkdown(md),
-  // shiki 導入で出力 HTML が変わるので、suffix を bump して全記事を自動再生成させる。
-  ["render-markdown", "v2-shiki"],
+  // 出力の形が変わったら suffix を bump して全記事を自動再生成させる。
+  ["render-markdown", "v3-toc-id"],
   { revalidate: false, tags: ["markdown"] }
 );
 

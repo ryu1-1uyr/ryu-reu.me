@@ -2,9 +2,11 @@ import { notFound } from "next/navigation";
 import { getPostBySlug, getAllPublishedSlugs } from "@/lib/queries";
 import { renderMarkdownCached } from "@/lib/markdown";
 import { IS_DEV } from "@/lib/env";
+import { toShareTitle } from "@/lib/share-title";
 import PageTransition from "@/app/components/PageTransition";
 import BackButton from "@/app/components/BackButton";
 import ShareButtons from "@/app/components/ShareButtons";
+import TableOfContents from "@/app/components/TableOfContents";
 import TagChip from "@/app/components/TagChip";
 import ProfileViewHintWriter from "@/app/_sections/AboutMe/ProfileViewHintWriter";
 import EditButton from "./EditButton";
@@ -35,7 +37,7 @@ export default async function PostPage({ params }: Props) {
   }
 
   const tags = post.tags.map((pt) => pt.tag.name);
-  const { html, lcpImageHint } = await renderMarkdownCached(
+  const { html, lcpImageHint, headings } = await renderMarkdownCached(
     post.slug,
     post.updatedAt,
     post.content
@@ -97,7 +99,7 @@ export default async function PostPage({ params }: Props) {
         />
       )}
       <main className="bg-elements-background/80 backdrop-blur-sm min-h-screen px-6 py-12">
-        <div className="max-w-3xl mx-auto">
+        <div className="relative max-w-3xl mx-auto">
           <BackButton />
           <h1 className="text-3xl font-bold mb-4 text-elements-headline">
             {post.title}
@@ -118,14 +120,15 @@ export default async function PostPage({ params }: Props) {
             </p>
           </div>
           <article
-            className="bg-elements-headline rounded-lg px-4 py-8 md:p-8 prose prose-neutral prose-mobile-tuned max-w-none"
+            className="bg-elements-headline rounded-lg px-4 py-8 md:p-8 prose prose-neutral prose-mobile-tuned max-w-none [&_:is(h2,h3,h4)]:scroll-mt-14"
             dangerouslySetInnerHTML={{ __html: html }}
           />
           <TwitterEmbed html={html} />
+          <TableOfContents headings={headings} />
 
           <div className="mt-3 flex justify-end items-center gap-2">
             <EditButton slug={post.slug} />
-            <ShareButtons title={post.title} slug={post.slug} />
+            <ShareButtons title={toShareTitle(post.title)} slug={post.slug} />
           </div>
         </div>
       </main>
