@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getPostBySlug, getAllPublishedSlugs } from "@/lib/queries";
 import { renderMarkdownCached } from "@/lib/markdown";
 import { IS_DEV } from "@/lib/env";
+import { toShareTitle } from "@/lib/share-title";
 import PageTransition from "@/app/components/PageTransition";
 import BackButton from "@/app/components/BackButton";
 import ShareButtons from "@/app/components/ShareButtons";
@@ -125,7 +126,7 @@ export default async function PostPage({ params }: Props) {
 
           <div className="mt-3 flex justify-end items-center gap-2">
             <EditButton slug={post.slug} />
-            <ShareButtons title={post.title} slug={post.slug} />
+            <ShareButtons title={toShareTitle(post.title)} slug={post.slug} />
           </div>
         </div>
       </main>
