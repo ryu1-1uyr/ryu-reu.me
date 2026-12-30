@@ -7,15 +7,32 @@ import Pagination from "@/app/components/Pagination";
 import BackButton from "@/app/components/BackButton";
 import PageTransition from "@/app/components/PageTransition";
 import Link from "next/link";
+import IconImage from "@/public/me.png";
 
+const shareTitle = "りゆうのブログ: 記事一覧";
+const shareDescription = "りゆうの実験場のブログ記事一覧";
+
+// openGraph / twitter は root layout の値とマージされず丸ごと置き換わるため、
+// images を含めてここで全部指定する
 export const metadata: Metadata = {
   title: "記事一覧",
   description: "りゆうのブログの記事一覧",
   alternates: { canonical: "/blog" },
   openGraph: {
-    title: "記事一覧 | りゆうの実験場",
-    description: "りゆうの実験場のブログ記事一覧",
+    type: "website",
+    locale: "ja_JP",
+    title: shareTitle,
+    description: shareDescription,
     url: "/blog",
+    images: [{ url: IconImage.src, width: 400, height: 400, alt: shareTitle }],
+  },
+  twitter: {
+    card: "summary",
+    site: "@reu_00_00",
+    creator: "@reu_00_00",
+    title: shareTitle,
+    description: shareDescription,
+    images: [IconImage.src],
   },
 };
 
